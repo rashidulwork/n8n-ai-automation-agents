@@ -43,3 +43,18 @@ Automates recurring meeting reminders and scheduling follow-ups by reading meeti
 ### Files
 * `Recurring Meetings Agent.json` – Exported n8n workflow file.
 * `sample_recurring_meetings.csv` – Sample recurring meeting schedule template with dummy data.
+---
+
+## Workflow 3: Admin VA – Calendly Scheduling Agent
+
+### Overview
+Automatically monitors incoming emails via **Gmail Trigger**, applies Admin VA and host context (`Asia/Dhaka`, `09:00 AM – 06:00 PM`), coordinates meeting scheduling and Calendly booking responses through a **Google Gemini** AI agent, and saves reply drafts directly in **Gmail**.
+
+### Workflow Architecture
+1. **Gmail Trigger** – Listens for incoming emails requiring scheduling or meeting coordination.
+2. **Set Admin Context** – Injects Admin VA rules, host timezone (`Asia/Dhaka`), working hours (`09:00 AM – 06:00 PM`), and Calendly scheduling details.
+3. **Calendly Scheduling AI Agent (Google Gemini Chat Model)** – Analyzes the email context, handles timezone conversion and availability logic, and drafts an appropriate scheduling response.
+4. **Gmail (`Create a draft`)** – Saves the generated scheduling reply as a draft in Gmail for review before sending.
+
+### Files
+* `Admin VA – Calendly Scheduling Agent.json` – Exported n8n workflow file ready to import.
