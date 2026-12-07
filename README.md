@@ -73,3 +73,18 @@ Automatically monitors incoming emails via **Gmail Trigger**, checks existing sc
 
 ### Files
 * `AI Calendar Conflict Resolution Agent.json` – Exported n8n workflow file ready to import.
+---
+
+## Workflow 5: Meeting Scheduling & Booking Agent
+
+### Overview
+Automatically monitors incoming emails via **Gmail Trigger**, applies host timezone and working-hour context (`Asia/Dhaka`, `09:00 AM – 06:00 PM`), converts timezones (`convert_timezone`), checks calendar availability (`get_calendar_events`), books meetings directly into Google Calendar (`book_calendar_event`), and creates reply drafts in **Gmail** (`create_gmail_draft`) using a **Google Gemini** AI agent.
+
+### Workflow Architecture
+1. **Gmail Trigger** – Listens for incoming emails with meeting booking or scheduling requests.
+2. **Set Dhaka Time Context** – Sets host timezone (`Asia/Dhaka`) and working hours (`09:00 AM – 06:00 PM`).
+3. **Time Zone AI Agent (Google Gemini Chat Model + Tools)** – Extracts meeting details, converts timezones via `convert_timezone`, checks schedule conflicts via `get_calendar_events`, books free slots via `book_calendar_event`, and prepares reply content via `create_gmail_draft`.
+4. **Gmail (`create_gmail_draft`)** – Saves the scheduling confirmation or alternative time-slot proposal as a draft in Gmail.
+
+### Files
+* `Meeting Scheduling & Booking Agent.json` – Exported n8n workflow file ready to import.
