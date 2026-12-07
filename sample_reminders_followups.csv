@@ -1,0 +1,4 @@
+recipientName,recipientEmail,topicOrSeries,followupType,scheduleOrDeadline,notes,status
+Alex Morgan,alex.morgan.example@example.com,Onboarding Kickoff Call,Reminder,2026-12-09 10:00 AM EST,Convert EST to Asia/Dhaka working hours (09:00 AM - 06:00 PM) and share Calendly link if rescheduling is needed,Active
+Sarah Jenkins,sarah.jenkins.example@example.com,Proposal Review & Next Steps,No-Reply Follow-Up,2026-12-08 05:00 PM PST,Polite follow-up asking for feedback on the shared proposal and offering a quick 30-min slot within Dhaka hours,Active
+David Chen,david.chen.example@example.com,Weekly Sync Recap,Post-Meeting Follow-Up,2026-12-07 02:00 PM Asia/Dhaka,Summarize action items discussed and confirm next check-in time,Drafted

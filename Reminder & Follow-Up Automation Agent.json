@@ -1,0 +1,276 @@
+{
+  "name": "Reminder & Follow-Up Automation Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      },
+      "id": "23e3939c-b783-45ff-9335-c2bdc0ad15f4",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -640,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "host-tz",
+              "name": "hostTimezone",
+              "value": "Asia/Dhaka",
+              "type": "string"
+            },
+            {
+              "id": "working-hours",
+              "name": "workingHours",
+              "value": "09:00 AM - 06:00 PM",
+              "type": "string"
+            },
+            {
+              "id": "booking-link",
+              "name": "bookingLink",
+              "value": "https://calendly.com/rashidulwork45/30min",
+              "type": "string"
+            },
+            {
+              "id": "agent-role",
+              "name": "agentRole",
+              "value": "Reminder & Follow-Up Automation Agent",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d267da50-6915-44d4-9569-1e4e5f980c95",
+      "name": "Set Host Context",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -400,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1HeUH3p5i95v_0lVCMiAegR4jgl_PGXTL1-FkZgYztww",
+          "mode": "list",
+          "cachedResultName": "Reminder_FollowUp_Automation_Setup",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1HeUH3p5i95v_0lVCMiAegR4jgl_PGXTL1-FkZgYztww/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1665935357,
+          "mode": "list",
+          "cachedResultName": "Reminder_FollowUp_Automation_Setup",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1HeUH3p5i95v_0lVCMiAegR4jgl_PGXTL1-FkZgYztww/edit#gid=1665935357"
+        },
+        "options": {}
+      },
+      "id": "4d02f495-832f-495d-aafb-8902e1d53ad1",
+      "name": "Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -160,
+        -112
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "lO7cu8uK9vmYyr44",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "filter-active-status",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "Active",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "9f4d6f94-e225-4ee8-b705-7af473bd9747",
+      "name": "Filter Active Rows",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        80,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Recipient Name: {{ $json.recipientName }}\nRecipient Email: {{ $json.recipientEmail }}\nTopic / Series: {{ $json.topicOrSeries }}\nFollow-Up Type: {{ $json.followupType }}\nSchedule / Deadline: {{ $json.scheduleOrDeadline }}\nNotes: {{ $json.notes }}\n\nGenerate a polite, concise, and well-structured reminder or follow-up email draft aligned with the host's Asia/Dhaka working hours (09:00 AM - 06:00 PM) and Calendly booking link (https://calendly.com/rashidulwork45/30min).",
+        "options": {
+          "systemMessage": "You are the dedicated Reminder & Follow-Up Automation Agent.\nHost Time Zone: Asia/Dhaka (UTC+6)\nHost Working Hours: 09:00 AM - 06:00 PM\nBooking Link: https://calendly.com/rashidulwork45/30min\n\nResponsibilities:\n1. Read recipient details, topic/series, follow-up type, schedule/deadline, and notes.\n2. Convert any EST or PST times accurately into Asia/Dhaka (UTC+6) for host clarity, and keep proposed availability strictly within 09:00 AM - 06:00 PM Asia/Dhaka.\n3. Match tone and structure to follow-up type (clear reminder or polite, actionable follow-up) including the Calendly booking link when scheduling or rescheduling is relevant.\n4. Output a clean, ready-to-use email draft with a clear Subject line and body without inventing unverified facts."
+        }
+      },
+      "id": "8b3f5d9c-e206-4924-a475-b16e89c1a7f3",
+      "name": "Reminder & Follow-Up Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        320,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "id": "402c8c0e-8356-4503-a5e2-2b6e27da4334",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        320,
+        112
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "BH2GkCB9AmxqBlWx",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "={{ 'Follow-Up & Reminder: ' + $('Filter Active Rows').item.json.topicOrSeries }}",
+        "message": "={{ $json.output }}",
+        "options": {
+          "sendTo": "={{ $('Filter Active Rows').item.json.recipientEmail }}"
+        }
+      },
+      "id": "087f162e-80ad-43e1-89ee-82942ee6453f",
+      "name": "Create a draft",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        640,
+        -112
+      ],
+      "webhookId": "ddf65353-736f-43b9-9f63-90097854597c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "T63sksoS0ejor3uL",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Host Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Host Context": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Filter Active Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Active Rows": {
+      "main": [
+        [
+          {
+            "node": "Reminder & Follow-Up Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reminder & Follow-Up Agent": {
+      "main": [
+        [
+          {
+            "node": "Create a draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Reminder & Follow-Up Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "45f1e33c-ea41-4243-9ea6-809b7621249e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "99af795b69bf85e68ebe721c8d0ff37fea859e7b3e9c7cf488fcc461cfe58571"
+  },
+  "nodeGroups": [],
+  "id": "skybDxCatwMUFWY5",
+  "tags": []
+}
