@@ -1,0 +1,239 @@
+{
+  "name": "Recurring Meetings Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "91ff31da-cb2f-49f5-8c53-ee46a958186b",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -432,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ctx-1",
+              "name": "hostTimezone",
+              "value": "Asia/Dhaka",
+              "type": "string"
+            },
+            {
+              "id": "ctx-2",
+              "name": "workingHours",
+              "value": "09:00 AM - 06:00 PM",
+              "type": "string"
+            },
+            {
+              "id": "ctx-3",
+              "name": "bookingLink",
+              "value": "https://calendly.com/rashidulwork45/30min",
+              "type": "string"
+            },
+            {
+              "id": "ctx-4",
+              "name": "agentRole",
+              "value": "Recurring Meetings Agent",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "88acdc6e-b09b-458c-85cf-5639c3fe1dae",
+      "name": "Set Host Context",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -192,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Agent Role: {{ $('Set Host Context').item.json.agentRole || 'Recurring Meetings Agent' }}\nHost Time Zone: {{ $('Set Host Context').item.json.hostTimezone || 'Asia/Dhaka' }}\nWorking Hours: {{ $('Set Host Context').item.json.workingHours || '09:00 AM - 06:00 PM' }}\nBooking Link: {{ $('Set Host Context').item.json.bookingLink || 'https://calendly.com/rashidulwork45/30min' }}\n\nRecurring Meeting Details:\nClient / Team: {{ $json.clientEmail || 'alex.morgan@usclient.com' }}\nMeeting Series: {{ $json.seriesTitle || 'Weekly Strategy & Progress Sync' }}\nFrequency & Regular Time: {{ $json.scheduleDetails || 'Every Thursday at 11:00 AM EST' }}\nNotes / Holiday Adjustment: {{ $json.notes || 'Prepare pre-meeting reminder and agenda; check if holiday adjustment is needed.' }}\n\nTask: Generate a polite, structured pre-meeting reminder/agenda or recurring reschedule proposal strictly within host working hours.",
+        "options": {
+          "systemMessage": "You are the dedicated Recurring Meetings Agent (strictly separate from standalone Time Zone Coordination and Calendar Conflict agents).\nHost Time Zone: Asia/Dhaka | Working Hours: 09:00 AM - 06:00 PM | Booking Link: https://calendly.com/rashidulwork45/30min.\n\nScope Boundary:\n- Handle ONLY recurring meetings (weekly, bi-weekly, monthly), holiday/schedule adjustments on recurring series, and pre-meeting reminders/agendas.\n- Do NOT handle standalone one-off meeting requests.\n\nYour responsibilities:\n1. Reconcile recurring meeting times with 09:00 AM - 06:00 PM Asia/Dhaka working hours. If a regular or proposed time falls outside working hours or needs holiday rescheduling, propose clear alternative slots within 09:00 AM - 06:00 PM Asia/Dhaka along with their converted client time zone equivalents.\n2. Prepare concise pre-meeting reminders and agendas with bullet points: Objective, Key Checkpoints, and Next Steps.\n3. Always include https://calendly.com/rashidulwork45/30min whenever sharing or confirming scheduling options.\n4. Output clean plain text ready for a Gmail draft (no markdown code fences around the email)."
+        }
+      },
+      "id": "12bb0da8-a129-4cc6-88a9-67de55c8bc7a",
+      "name": "Recurring Meetings Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        320,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "id": "8a415d8a-5a4e-40e4-82d1-d8e51d50cd52",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        176,
+        112
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "BH2GkCB9AmxqBlWx",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "={{ 'Recurring Meeting Reminder & Agenda: ' + ($('Recurring Meetings Agent').item.json.seriesTitle || 'Weekly Strategy & Progress Sync') }}",
+        "message": "={{ $json.output }}",
+        "options": {
+          "sendTo": "={{ $json.clientEmail || 'alex.morgan@usclient.com' }}"
+        }
+      },
+      "id": "7f553c6f-19c9-4986-90c3-61400afce222",
+      "name": "Create a draft",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        672,
+        -112
+      ],
+      "webhookId": "645bd653-4082-47f8-b335-aa036288c6ac",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "T63sksoS0ejor3uL",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1ZyGfP4ayBWntgjD8t9q1MIGN3OG4zq_eMa5I6bBLmv8",
+          "mode": "list",
+          "cachedResultName": "Recurring_Meetings",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ZyGfP4ayBWntgjD8t9q1MIGN3OG4zq_eMa5I6bBLmv8/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1861463933,
+          "mode": "list",
+          "cachedResultName": "Recurring_Meetings",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ZyGfP4ayBWntgjD8t9q1MIGN3OG4zq_eMa5I6bBLmv8/edit#gid=1861463933"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "status",
+              "lookupValue": "Active"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        32,
+        -112
+      ],
+      "id": "dc088705-d65d-4181-a683-5718bc3c60e4",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "lO7cu8uK9vmYyr44",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Host Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Host Context": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Recurring Meetings Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recurring Meetings Agent": {
+      "main": [
+        [
+          {
+            "node": "Create a draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Recurring Meetings Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "4db6e9ce-e869-45e5-ab73-af759f05679d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "99af795b69bf85e68ebe721c8d0ff37fea859e7b3e9c7cf488fcc461cfe58571"
+  },
+  "nodeGroups": [],
+  "id": "V43wVSy9o7zqm8Uq",
+  "tags": []
+}

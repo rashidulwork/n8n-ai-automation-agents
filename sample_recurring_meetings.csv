@@ -1,0 +1,4 @@
+recipientName,recipientEmail,meetingTitle,recurrencePattern,nextMeetingTime,hostTimezone,notes,status
+Alex Morgan,alex.morgan.example@example.com,Weekly Sync,Weekly (Every Monday),2026-12-14 10:00 AM EST,Asia/Dhaka,Confirm agenda items and convert EST to Asia/Dhaka working hours (09:00 AM - 06:00 PM),Active
+Sarah Jenkins,sarah.jenkins.example@example.com,Bi-Weekly Project Check-In,Bi-Weekly,2026-12-15 04:00 PM PST,Asia/Dhaka,Share progress update and offer a slot within Dhaka working hours if rescheduling is needed,Active
+David Chen,david.chen.example@example.com,Monthly Operations Review,Monthly,2027-01-05 02:00 PM Asia/Dhaka,Asia/Dhaka,Review monthly metrics and confirm recurring slot,Paused
