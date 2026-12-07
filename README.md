@@ -26,3 +26,20 @@ This workflow automatically reads scheduled reminders and follow-up tasks from a
 2. Create a Google Sheet using `sample_reminders_followups.csv` as the template.
 3. Connect your **Google Sheets**, **Google Gemini (PaLM/Vertex)**, and **Gmail** credentials in n8n.
 4. Update the host context (timezone, working hours, Calendly link) and **Publish** the workflow.
+---
+
+## Workflow 2: Recurring Meetings Agent
+
+### Overview
+Automates recurring meeting reminders and scheduling follow-ups by reading meeting schedules from Google Sheets, applying host context (`Asia/Dhaka`, `09:00 AM – 06:00 PM`), generating tailored emails via **Google Gemini**, and saving drafts in **Gmail**.
+
+### Workflow Architecture
+1. **Schedule Trigger** – Runs automatically on a recurring schedule.
+2. **Set Host Context** – Sets host timezone (`Asia/Dhaka`), working hours (`09:00 AM – 06:00 PM`), and scheduling context.
+3. **Google Sheets (`Get row(s) in sheet`)** – Reads recurring meeting records and status.
+4. **Recurring Meetings Agent (Google Gemini Chat Model)** – Handles timezone conversion, recurrence context, and personalized email generation.
+5. **Gmail (`Create a draft`)** – Creates draft emails ready for review and sending.
+
+### Files
+* `Recurring Meetings Agent.json` – Exported n8n workflow file.
+* `sample_recurring_meetings.csv` – Sample recurring meeting schedule template with dummy data.
