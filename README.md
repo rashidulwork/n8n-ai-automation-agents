@@ -58,3 +58,18 @@ Automatically monitors incoming emails via **Gmail Trigger**, applies Admin VA a
 
 ### Files
 * `Admin VA – Calendly Scheduling Agent.json` – Exported n8n workflow file ready to import.
+---
+
+## Workflow 4: AI Calendar Conflict Resolution Agent
+
+### Overview
+Automatically monitors incoming emails via **Gmail Trigger**, checks existing schedule availability through a **Google Calendar** tool (`Check_Calendar_Events`), identifies meeting conflicts using a **Google Gemini** AI agent, filters out non-meeting messages, and creates draft replies in **Gmail**.
+
+### Workflow Architecture
+1. **Gmail Trigger** – Listens for incoming emails with potential meeting or scheduling requests.
+2. **Calendar Conflict AI Agent (Google Gemini Chat Model + Google Calendar Tool)** – Evaluates email details against existing calendar events (`Check_Calendar_Events`) to detect overlaps or scheduling conflicts and formulates a resolution response.
+3. **Filter Non-Meetings** – Routes meeting-related items (`true`) forward while filtering out non-meeting messages (`false`).
+4. **Gmail (`Create Reply Draft`)** – Creates a ready-to-review reply draft in Gmail for meeting scheduling or conflict resolution.
+
+### Files
+* `AI Calendar Conflict Resolution Agent.json` – Exported n8n workflow file ready to import.
