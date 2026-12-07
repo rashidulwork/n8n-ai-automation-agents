@@ -1,0 +1,209 @@
+{
+  "name": "Admin VA – Calendly Scheduling Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {}
+      },
+      "id": "7c95c145-28de-4a8f-9112-9e4ccdba1553",
+      "name": "Gmail Trigger",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -368,
+        -96
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "T63sksoS0ejor3uL",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "host-name-field",
+              "name": "hostName",
+              "value": "Md Rashidul Islam",
+              "type": "string"
+            },
+            {
+              "id": "host-tz-field",
+              "name": "hostTimeZone",
+              "value": "Asia/Dhaka",
+              "type": "string"
+            },
+            {
+              "id": "calendly-15-field",
+              "name": "calendly15MinLink",
+              "value": "https://calendly.com/your-username/15min",
+              "type": "string"
+            },
+            {
+              "id": "calendly-30-field",
+              "name": "calendly30MinLink",
+              "value": "https://calendly.com/your-username/30min",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "1cbc20a0-f803-48b5-b559-ff7cf2ff26e4",
+      "name": "Set Admin Context",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -128,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ \"Incoming Email JSON:\\n\" + JSON.stringify($json, null, 2) }}",
+        "options": {
+          "systemMessage": "You are an Admin Virtual Assistant supporting Md Sohanur Rahman (Time Zone: Asia/Dhaka, UTC+6).\nYour job is to review incoming emails, determine if the sender is asking for a meeting, call, sync, walkthrough, or consultation, route them to the right Calendly link, and create a Gmail draft reply inside the same thread.\n\nAvailable Calendly Booking Links:\n- 15-Minute Quick Sync / Intro Call: {{ $json.calendly15MinLink }}\n- 30-Minute Project / Scope Discovery Call: {{ $json.calendly30MinLink }}\n\nRules:\n1. If the email is NOT requesting a meeting, call, or scheduling help, reply with \"NO_ACTION_NEEDED\" and do NOT call any tools.\n2. Pick the 15-minute link for quick chats, brief check-ins, or simple questions; pick the 30-minute link for project discussions, workflows, VA/automation requirements, or multi-topic calls.\n3. Acknowledge the sender's name and any time zone or preferred time they mentioned, and let them know picking a slot on Calendly automatically adjusts to their local time zone.\n4. Keep the draft concise, polite, and helpful—like a sharp human Admin VA.\n5. Always save the reply as a draft using `create_gmail_draft` in the same thread (`threadId`). Never send emails directly."
+        }
+      },
+      "id": "6b8f50fe-19e0-4e22-bf47-d21206c659c7",
+      "name": "Calendly Scheduling AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        144,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "id": "06786018-45fd-4f37-ac09-f0b82fc5d354",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        64,
+        128
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "BH2GkCB9AmxqBlWx",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "={{ 'Re: ' + ($('Gmail Trigger').item.json.Subject || 'Meeting Request') }}",
+        "message": "={{ $fromAI('email_body', 'Polite, concise email reply body with the selected Calendly booking link.', 'string') }}",
+        "options": {
+          "threadId": "={{ $('Gmail Trigger').item.json.threadId || $('Gmail Trigger').item.json.id }}",
+          "sendTo": "rashidulwork45@gmail.com"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        512,
+        -96
+      ],
+      "id": "9e88916f-b609-44cb-9d34-b2b77a9ad2ee",
+      "name": "Create a draft",
+      "webhookId": "8607e9e9-dd1f-4aca-a8c1-c0cc9188c72a",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "T63sksoS0ejor3uL",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Gmail Trigger": [
+      {
+        "json": {
+          "id": "1a2447b3461273e8",
+          "threadId": "1a2447b3461273e8",
+          "from": "client.demo@example.com",
+          "subject": "30 minute call request",
+          "snippet": "Hi, can we schedule a 30 minute call this week to discuss our project scope?",
+          "text": "Hi, can we schedule a 30 minute call this week to discuss our project scope?"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Admin Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Admin Context": {
+      "main": [
+        [
+          {
+            "node": "Calendly Scheduling AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Calendly Scheduling AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calendly Scheduling AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Create a draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "188f98fe-89e0-43fe-bb7c-95778b6dd234",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "99af795b69bf85e68ebe721c8d0ff37fea859e7b3e9c7cf488fcc461cfe58571"
+  },
+  "nodeGroups": [],
+  "id": "IpfNZrHVFxfTwOz1",
+  "tags": []
+}
