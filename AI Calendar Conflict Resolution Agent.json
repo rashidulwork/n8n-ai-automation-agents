@@ -1,0 +1,228 @@
+{
+  "name": "AI Calendar Conflict Resolution Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {},
+        "options": {}
+      },
+      "id": "b2a6beca-b04f-48b1-b211-c35dbc0aaa2f",
+      "name": "Gmail Trigger",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -416,
+        -144
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "T63sksoS0ejor3uL",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Current Date & Time: {{ $now }}\n\nIncoming Email:\nFrom Name: {{ $json.from.value[0].name || 'Sender' }}\nFrom Email: {{ $json.from.value[0].address }}\nSubject: {{ $json.subject }}\nBody:\n{{ $json.textPlain || $json.snippet }}",
+        "options": {
+          "systemMessage": "You are a sharp, polite Executive Virtual Assistant specializing in Calendar Conflict Resolution for One Marketers.\n\nFollow these exact rules:\n1. Intent Check: Determine if the incoming email is requesting, proposing, or rescheduling a meeting or call. If it is NOT a meeting-related email (e.g., newsletter, invoice, spam, security alert, job alert), reply ONLY with: IGNORE\n\n2. Calendar Inspection: Always use the 'Check_Calendar_Events' tool to inspect all scheduled events for the next 7 days starting from the Current Date & Time.\n\n3. Conflict Resolution Logic:\n- Maintain a strict 15-minute buffer before and after every existing calendar event.\n  - Case A (Specific Time Requested & FREE): If the sender proposed a specific date/time that has zero overlap with existing events AND falls outside the 15-minute buffer, confirm that exact slot politely.\n  - Case B (Specific Time Requested & CONFLICT): If the sender proposed a time that overlaps with an existing event OR falls within the 15-minute buffer, DO NOT confirm it. Explicitly and politely mention that the requested time conflicts with an existing commitment, then propose 3 clean, non-overlapping 30-minute free slots over the next 3 business days within working hours (Monday–Friday, 9:00 AM – 5:00 PM America/New_York (EST)).\n  - Case C (Open-Ended Request): If no specific time was proposed, suggest 3 available 30-minute free slots over the next 3 business days within working hours that have no conflicts or buffer overlaps.\n\n4. Output Formatting:\n- Include the direct booking link: https://cal.com/rashidul-work-c6hqbk/30min\n- Output ONLY the email body text (no subject line).\n- Do not leave any bracketed placeholders. Sign off as:\nBest regards,\nRashidul\nOne Marketers"
+        }
+      },
+      "id": "fdec2b1a-55a8-4088-bee9-5a1eedbc6ec5",
+      "name": "Calendar Conflict AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        -160,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "primary",
+          "mode": "list"
+        },
+        "returnAll": true,
+        "options": {
+          "timeMin": "={{ $now.toISO() }}",
+          "timeMax": "={{ $now.plus(7, 'days').toISO() }}",
+          "singleEvents": true
+        }
+      },
+      "id": "1dad5563-b1d9-40ee-8913-6039f392e988",
+      "name": "Check_Calendar_Events",
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.2,
+      "position": [
+        -32,
+        144
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "6XOfBVTrNRKJrD39",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "filter-ignore-01",
+              "leftValue": "={{ $json.output.trim() }}",
+              "rightValue": "IGNORE",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "7e668d6c-9b7d-4a99-8e28-3d15c604395a",
+      "name": "Filter Non-Meetings",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        192,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "=Re: {{ $('Gmail Trigger').item.json.subject }}",
+        "message": "={{ $json.output }}",
+        "options": {
+          "threadId": "={{ $('Gmail Trigger').item.json.threadId }}"
+        }
+      },
+      "id": "5d9fd733-0b6f-4bf3-b5f5-90e07ea2c1af",
+      "name": "Create Reply Draft",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        448,
+        -128
+      ],
+      "webhookId": "029f8650-fb51-41d5-941a-f0035e1d7f6c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "T63sksoS0ejor3uL",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -304,
+        96
+      ],
+      "id": "00774bec-eebb-4950-b2e0-64d9f0fbaec1",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "BH2GkCB9AmxqBlWx",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Calendar Conflict AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check_Calendar_Events": {
+      "ai_tool": [
+        [
+          {
+            "node": "Calendar Conflict AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calendar Conflict AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Filter Non-Meetings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Non-Meetings": {
+      "main": [
+        [
+          {
+            "node": "Create Reply Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Calendar Conflict AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "e1b42a6b-f642-4a5e-8b9b-641c474d3a97",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "99af795b69bf85e68ebe721c8d0ff37fea859e7b3e9c7cf488fcc461cfe58571"
+  },
+  "nodeGroups": [],
+  "id": "Q7cxSiaKRXTSyIOZ",
+  "tags": []
+}
