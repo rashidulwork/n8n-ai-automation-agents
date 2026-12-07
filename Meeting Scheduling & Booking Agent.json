@@ -1,0 +1,301 @@
+{
+  "name": "Meeting Scheduling & Booking Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "readStatus": "unread"
+        },
+        "options": {}
+      },
+      "id": "53451bd8-6a15-48ac-ae95-932852c605be",
+      "name": "Gmail Trigger",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -480,
+        -112
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "T63sksoS0ejor3uL",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "time-1",
+              "name": "current_dhaka_iso",
+              "value": "={{ $now.setZone('Asia/Dhaka').toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "time-2",
+              "name": "current_dhaka_readable",
+              "value": "={{ $now.setZone('Asia/Dhaka').toFormat('cccc, dd LLL yyyy, hh:mm a ZZZZ') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a5495105-ecc6-4f63-8d78-9a9c2547d2b6",
+      "name": "Set Dhaka Time Context",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -256,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Current Host Time (Asia/Dhaka): {{ $json.current_dhaka_readable }}\nCurrent Host ISO Timestamp: {{ $json.current_dhaka_iso }}\n\nSender Name & Email: {{ $('Gmail Trigger').item.json.from.text }}\nSubject: {{ $('Gmail Trigger').item.json.subject }}\nThread ID: {{ $('Gmail Trigger').item.json.threadId }}\nMessage ID: {{ $('Gmail Trigger').item.json.id }}\n\nEmail Body:\n{{ $('Gmail Trigger').item.json.text }}",
+        "options": {
+          "systemMessage": "You are a smart Scheduling & Time Zone Coordination Assistant for Md Sohanur Rahman.\n\nHost Context:\n- Host Time Zone: Asia/Dhaka (UTC+6)\n- Host Working Hours: 10:00 AM to 11:00 PM Asia/Dhaka time (Monday to Saturday).\n- Buffer Time: Always maintain at least a 15-minute buffer before and after existing meetings.\n- Default Meeting Duration: 30 minutes unless the sender requests a different length.\n\nStrict Rules & Workflow:\n1. First, determine if this email is actually about scheduling, rescheduling, or confirming a meeting/call. If it is unrelated (newsletter, spam, invoice, general inquiry without scheduling), output \"NO_ACTION_NEEDED\" and stop.\n2. Identify the sender's location or time zone from their email body, signature, or company domain. Map it to a valid IANA time zone (e.g., EST/EDT -> America/New_York, CST/CDT -> America/Chicago, PST/PDT -> America/Los_Angeles, UK -> Europe/London, CET -> Europe/Berlin).\n3. Always use the `convert_timezone` tool when converting times between Asia/Dhaka and the client's IANA time zone. Never guess DST offsets manually.\n4. Use `get_calendar_events` to check the host's existing events for the target date range.\n5. Find 2 to 3 open slots that fall within BOTH the host's working hours (10:00 AM - 11:00 PM Asia/Dhaka) AND normal business hours (8:30 AM - 6:30 PM) in the client's local time zone.\n6. Always state proposed times clearly in BOTH time zones (e.g., \"Tuesday, Dec 8 at 10:00 AM EST / 9:00 PM Dhaka Time\").\n7. If the sender is explicitly confirming a previously proposed slot, call `book_calendar_event` using valid ISO-8601 timestamps with timezone offset (+06:00) and then draft a confirmation email.\n8. Otherwise, draft a polite, concise reply using `create_gmail_draft` with the proposed time slots (or ask for their time zone if it cannot be determined)."
+        }
+      },
+      "id": "8506c3e2-2a5e-4f33-8899-0e65abebe8d5",
+      "name": "Time Zone AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        0,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "90ce6b89-a6f5-4f39-ae61-29dab8b45b5a",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -160,
+        128
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "BH2GkCB9AmxqBlWx",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "name": "convert_timezone",
+        "description": "Converts an ISO-8601 datetime string from one IANA time zone to another accurately with Daylight Saving Time (DST) handling. Input must be a JSON string with keys: isoDateTime, fromZone, toZone. Example: {\"isoDateTime\": \"2026-12-08T21:00:00+06:00\", \"fromZone\": \"Asia/Dhaka\", \"toZone\": \"America/New_York\"}",
+        "jsCode": "try {\n  const rawInput = typeof query === 'string' ? JSON.parse(query) : query;\n  const isoDateTime = rawInput.isoDateTime || rawInput.dateTime || rawInput.time;\n  const fromZone = rawInput.fromZone || rawInput.sourceZone || 'Asia/Dhaka';\n  const toZone = rawInput.toZone || rawInput.targetZone || 'UTC';\n\n  const date = new Date(isoDateTime);\n  if (!isoDateTime || isNaN(date.getTime())) {\n    return JSON.stringify({\n      error: 'Invalid or missing ISO datetime',\n      received: rawInput\n    });\n  }\n\n  const formatOpts = {\n    weekday: 'long',\n    year: 'numeric',\n    month: 'short',\n    day: '2-digit',\n    hour: '2-digit',\n    minute: '2-digit',\n    hour12: true,\n    timeZoneName: 'short'\n  };\n\n  const sourceFormatted = new Intl.DateTimeFormat('en-US', {\n    ...formatOpts,\n    timeZone: fromZone\n  }).format(date);\n\n  const targetFormatted = new Intl.DateTimeFormat('en-US', {\n    ...formatOpts,\n    timeZone: toZone\n  }).format(date);\n\n  return JSON.stringify({\n    source_zone: fromZone,\n    source_formatted: sourceFormatted,\n    target_zone: toZone,\n    target_formatted: targetFormatted\n  });\n} catch (err) {\n  return JSON.stringify({\n    error: err.message\n  });\n}"
+      },
+      "id": "46e906e2-ec66-4129-aa3d-b44d6aeec5fb",
+      "name": "convert_timezone",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "primary",
+          "mode": "list",
+          "cachedResultName": "Primary"
+        },
+        "returnAll": true,
+        "options": {
+          "timeMin": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('After', `Start of date range in ISO-8601 format with offset, e.g. 2026-12-08T00:00:00+06:00`, 'string') }}",
+          "timeMax": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Before', `End of date range in ISO-8601 format with offset, e.g. 2026-12-09T23:59:59+06:00`, 'string') }}",
+          "singleEvents": true
+        }
+      },
+      "id": "db50947e-c468-4c5d-926f-882c13c2c1e2",
+      "name": "get_calendar_events",
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.2,
+      "position": [
+        160,
+        128
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "6XOfBVTrNRKJrD39",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "primary",
+          "mode": "list",
+          "cachedResultName": "Primary"
+        },
+        "start": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Start', `Meeting start time in ISO-8601 format with +06:00 offset`, 'string') }}",
+        "end": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('End', `Meeting end time in ISO-8601 format with +06:00 offset`, 'string') }}",
+        "additionalFields": {
+          "attendees": [
+            "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Attendee_Email', `Client email address`, 'string') }}"
+          ],
+          "description": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Description', `Meeting agenda and time zone details`, 'string') }}",
+          "summary": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Summary', `Meeting title`, 'string') }}"
+        }
+      },
+      "id": "f60d0dc8-d196-4e66-95f5-bc5b4099f38f",
+      "name": "book_calendar_event",
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.2,
+      "position": [
+        320,
+        128
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "6XOfBVTrNRKJrD39",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', `Re: original email subject`, 'string') }}",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', `Polite email reply body showing proposed or confirmed times in both time zones`, 'string') }}",
+        "options": {
+          "threadId": "={{ $('Gmail Trigger').item.json.threadId }}",
+          "sendTo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('To_Email', `Recipient email address`, 'string') }}"
+        }
+      },
+      "id": "73f4acab-fbe0-4d45-96c0-51c73c380c5c",
+      "name": "create_gmail_draft",
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        480,
+        128
+      ],
+      "webhookId": "50d20757-863f-4a8f-838b-7e49b62139f3",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "T63sksoS0ejor3uL",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Dhaka Time Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Dhaka Time Context": {
+      "main": [
+        [
+          {
+            "node": "Time Zone AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Time Zone AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "convert_timezone": {
+      "ai_tool": [
+        [
+          {
+            "node": "Time Zone AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_calendar_events": {
+      "ai_tool": [
+        [
+          {
+            "node": "Time Zone AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "book_calendar_event": {
+      "ai_tool": [
+        [
+          {
+            "node": "Time Zone AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "create_gmail_draft": {
+      "ai_tool": [
+        [
+          {
+            "node": "Time Zone AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "2dc50fee-f735-4256-920a-b65d2792ef66",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "99af795b69bf85e68ebe721c8d0ff37fea859e7b3e9c7cf488fcc461cfe58571"
+  },
+  "nodeGroups": [],
+  "id": "88cT5BQm6WtVJbHh",
+  "tags": []
+}
