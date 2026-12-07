@@ -1,2 +1,28 @@
-# n8n-ai-automation-agents
-Automated n8n AI workflows for reminder &amp; follow-up drafting, email triage, and scheduling with Google Sheets, Gemini, and Gmail.
+# n8n AI Automation Agents
+
+Automated n8n AI workflows designed for intelligent reminder & follow-up drafting, inbox management, and scheduling automation using **Google Sheets**, **Google Gemini**, **Gmail**, and **Calendly**.
+
+---
+
+## Featured Workflow: Reminder & Follow-Up Automation Agent
+
+### Overview
+This workflow automatically reads scheduled reminders and follow-up tasks from a Google Sheet, filters active records, generates context-aware email drafts via a **Google Gemini AI Agent**, and saves them directly in **Gmail Drafts** for review.
+
+### Workflow Architecture
+1. **Schedule Trigger** – Runs automatically on a predefined schedule.
+2. **Set Host Context** – Injects host timezone (`Asia/Dhaka`), working hours (`09:00 AM – 06:00 PM`), and booking link details.
+3. **Google Sheets (`Get Row(s)`)** – Fetches recipient records and follow-up metadata.
+4. **Filter Active Rows** – Processes only rows where `status` is set to `Active`.
+5. **Reminder & Follow-Up Agent (Google Gemini Chat Model)** – Converts recipient timezones to `Asia/Dhaka` working hours, adapts tone based on `followupType` (`Reminder`, `No-Reply Follow-Up`, `Post-Meeting Follow-Up`), and embeds a Calendly scheduling option.
+6. **Gmail (`Create a draft`)** – Creates ready-to-send personalized drafts in Gmail.
+
+### Repository Files
+* `Reminder & Follow-Up Automation Agent.json` – Exported n8n workflow file ready to import.
+* `sample_reminders_followups.csv` – Sample tracking sheet structure with dummy data.
+
+### Quick Setup
+1. Import `Reminder & Follow-Up Automation Agent.json` into your **n8n** instance.
+2. Create a Google Sheet using `sample_reminders_followups.csv` as the template.
+3. Connect your **Google Sheets**, **Google Gemini (PaLM/Vertex)**, and **Gmail** credentials in n8n.
+4. Update the host context (timezone, working hours, Calendly link) and **Publish** the workflow.
